@@ -1,0 +1,32 @@
+{
+  "name": "@drs/etl-service",
+  "version": "1.0.0",
+  "description": "ETL Data Import Service for Dynamic Reporting System",
+  "private": true,
+  "scripts": {
+    "dev": "python -m uvicorn src.main:app --reload --host 0.0.0.0 --port 8001",
+    "start": "python -m uvicorn src.main:app --host 0.0.0.0 --port 8001",
+    "test": "python -m pytest tests/ -v --cov=src --cov-report=html --cov-report=term",
+    "test:unit": "python -m pytest tests/unit/ -v",
+    "test:integration": "python -m pytest tests/integration/ -v",
+    "lint": "python -m flake8 src tests && python -m mypy src",
+    "lint:fix": "python -m black src tests && python -m isort src tests",
+    "format": "python -m black src tests && python -m isort src tests",
+    "clean": "rm -rf __pycache__ .pytest_cache .coverage htmlcov dist build *.egg-info",
+    "install": "pip install -r requirements.txt",
+    "install:dev": "pip install -r requirements-dev.txt",
+    "migrate": "python -m alembic upgrade head",
+    "migrate:create": "python -m alembic revision --autogenerate -m",
+    "docker:build": "docker build -t drs-etl-service .",
+    "docker:run": "docker run -p 8001:8001 drs-etl-service"
+  },
+  "keywords": [
+    "etl",
+    "data-import",
+    "excel",
+    "fastapi",
+    "microservice"
+  ],
+  "author": "Dynamic Reporting System Team",
+  "license": "MIT"
+}
