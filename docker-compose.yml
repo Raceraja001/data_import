@@ -1,229 +1,98 @@
 version: '3.8'
 
 services:
-  # Database Services
+  # PostgreSQL Database
   postgres:
-    image: postgres:15-alpine
-    container_name: drs-postgres
+    image: postgres:15
     environment:
-      POSTGRES_DB: dynamic_reporting_system
-      POSTGRES_USER: drs_user
-      POSTGRES_PASSWORD: drs_password
+      POSTGRES_DB: etl_db
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./infrastructure/docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
-    networks:
-      - drs-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U drs_user -d dynamic_reporting_system"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
+      test: ["CMD-SHELL", "pg_isready -U user -d etl_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
+  # Redis Cache
   redis:
     image: redis:7-alpine
-    container_name: drs-redis
     ports:
       - "6379:6379"
-    volumes:
-      - redis_data:/data
-    networks:
-      - drs-network
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
-  mongodb:
-    image: mongo:7
-    container_name: drs-mongodb
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: drs_user
-      MONGO_INITDB_ROOT_PASSWORD: drs_password
-      MONGO_INITDB_DATABASE: dynamic_reporting_system
-    ports:
-      - "27017:27017"
-    volumes:
-      - mongodb_data:/data/db
-    networks:
-      - drs-network
-    healthcheck:
-      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
-      interval: 30s
-      timeout: 10s
-      retries: 3
-
-  # Message Broker
-  kafka:
-    image: confluentinc/cp-kafka:latest
-    container_name: drs-kafka
-    depends_on:
-      - zookeeper
-    environment:
-      KAFKA_BROKER_ID: 1
-      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
-      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_AUTO_CREATE_TOPICS_ENABLE: true
-    ports:
-      - "9092:9092"
-    networks:
-      - drs-network
-    healthcheck:
-      test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:9092"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-
-  zookeeper:
-    image: confluentinc/cp-zookeeper:latest
-    container_name: drs-zookeeper
-    environment:
-      ZOOKEEPER_CLIENT_PORT: 2181
-      ZOOKEEPER_TICK_TIME: 2000
-    ports:
-      - "2181:2181"
-    networks:
-      - drs-network
-
-  # Search Engine
-  elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
-    container_name: drs-elasticsearch
-    environment:
-      - discovery.type=single-node
-      - xpack.security.enabled=false
-      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
-    ports:
-      - "9200:9200"
-      - "9300:9300"
-    volumes:
-      - elasticsearch_data:/usr/share/elasticsearch/data
-    networks:
-      - drs-network
-    healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-
-  # File Storage
+  # MinIO Object Storage
   minio:
     image: minio/minio:latest
-    container_name: drs-minio
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: drs_user
-      MINIO_ROOT_PASSWORD: drs_password
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
     ports:
       - "9000:9000"
       - "9001:9001"
     volumes:
       - minio_data:/data
-    networks:
-      - drs-network
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+
+  # ETL Service Backend
+  etl-service:
+    build:
+      context: ./services/etl-service
+      dockerfile: Dockerfile.dev
+    ports:
+      - "8001:8001"
+    environment:
+      - DATABASE_URL=postgresql://user:password@postgres:5432/etl_db
+      - REDIS_URL=redis://redis:6379
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_ACCESS_KEY=minioadmin
+      - MINIO_SECRET_KEY=minioadmin
+      - MINIO_SECURE=false
+    volumes:
+      - ./services/etl-service:/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
       interval: 30s
       timeout: 10s
       retries: 3
 
-  # Time Series Database
-  influxdb:
-    image: influxdb:2.7-alpine
-    container_name: drs-influxdb
-    environment:
-      DOCKER_INFLUXDB_INIT_MODE: setup
-      DOCKER_INFLUXDB_INIT_USERNAME: drs_user
-      DOCKER_INFLUXDB_INIT_PASSWORD: drs_password
-      DOCKER_INFLUXDB_INIT_ORG: dynamic-reporting-system
-      DOCKER_INFLUXDB_INIT_BUCKET: metrics
-    ports:
-      - "8086:8086"
-    volumes:
-      - influxdb_data:/var/lib/influxdb2
-    networks:
-      - drs-network
-
-  # Monitoring
-  prometheus:
-    image: prom/prometheus:latest
-    container_name: drs-prometheus
-    ports:
-      - "9090:9090"
-    volumes:
-      - ./infrastructure/docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
-      - prometheus_data:/prometheus
-    networks:
-      - drs-network
-    command:
-      - '--config.file=/etc/prometheus/prometheus.yml'
-      - '--storage.tsdb.path=/prometheus'
-      - '--web.console.libraries=/etc/prometheus/console_libraries'
-      - '--web.console.templates=/etc/prometheus/consoles'
-      - '--web.enable-lifecycle'
-
-  grafana:
-    image: grafana/grafana:latest
-    container_name: drs-grafana
-    environment:
-      GF_SECURITY_ADMIN_PASSWORD: drs_password
-    ports:
-      - "3001:3000"
-    volumes:
-      - grafana_data:/var/lib/grafana
-      - ./infrastructure/docker/grafana/dashboards:/etc/grafana/provisioning/dashboards
-      - ./infrastructure/docker/grafana/datasources:/etc/grafana/provisioning/datasources
-    networks:
-      - drs-network
-    depends_on:
-      - prometheus
-
-  # API Gateway (Development)
-  api-gateway:
+  # Web Application Frontend
+  web-app:
     build:
-      context: ./services/api-gateway
+      context: ./apps/web-app
       dockerfile: Dockerfile.dev
-    container_name: drs-api-gateway
     ports:
-      - "8000:8000"
+      - "3000:3000"
     environment:
-      - NODE_ENV=development
-      - POSTGRES_URL=postgresql://drs_user:drs_password@postgres:5432/dynamic_reporting_system
-      - REDIS_URL=redis://redis:6379
-      - KAFKA_BROKERS=kafka:9092
+      - VITE_API_URL=http://localhost:8001
+      - VITE_WS_URL=ws://localhost:8001
     volumes:
-      - ./services/api-gateway:/app
+      - ./apps/web-app:/app
       - /app/node_modules
-    networks:
-      - drs-network
     depends_on:
-      - postgres
-      - redis
-      - kafka
-    develop:
-      watch:
-        - action: sync
-          path: ./services/api-gateway
-          target: /app
-          ignore:
-            - node_modules/
-        - action: rebuild
-          path: ./services/api-gateway/package.json
+      etl-service:
+        condition: service_healthy
 
 volumes:
   postgres_data:
-  redis_data:
-  mongodb_data:
-  elasticsearch_data:
   minio_data:
-  influxdb_data:
-  prometheus_data:
-  grafana_data:
-
-networks:
-  drs-network:
-    driver: bridge

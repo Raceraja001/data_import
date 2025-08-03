@@ -1,142 +1,214 @@
-# Dynamic Reporting System
+# ETL Data Import Tool
 
-A comprehensive business ecosystem consisting of 34 integrated applications built on modern microservices architecture.
+A comprehensive web application for uploading Excel files, mapping columns to database fields, and monitoring data import processes in real-time.
 
-## Overview
+## 🚀 Features
 
-The Dynamic Reporting System is designed to rival enterprise solutions like Google Workspace, Microsoft 365, and Salesforce. It follows Domain-Driven Design (DDD) principles, CQRS patterns, and event-driven architecture to create a scalable, maintainable platform.
+- **File Upload**: Drag-and-drop Excel file upload with validation
+- **Column Mapping**: Interactive column mapping with auto-suggestions
+- **Real-time Progress**: Live progress tracking with WebSocket updates
+- **Import Monitoring**: Comprehensive dashboard for managing import sessions
+- **Responsive Design**: Mobile-optimized interface that works on all devices
+- **Error Handling**: Detailed error reporting and validation feedback
 
-## Architecture
+## 📋 Prerequisites
 
-- **Microservices-First**: Each application is independently deployable
-- **Event-Driven**: All inter-service communication through events
-- **API-First**: Every feature exposed through well-documented APIs
-- **Mobile-First**: Responsive design with native mobile app generation
-- **AI-Integrated**: Machine learning capabilities embedded throughout
+- Docker Desktop
+- Docker Compose
+- 8GB+ RAM recommended
+- Ports 3000, 8001, 5432, 6379, 9000, 9001 available
 
-## Development Phases
+## 🏃‍♂️ Quick Start
 
-### Phase 1: Foundation - ETL Data Import Tool (MVP)
-- Core data ingestion and management capabilities
-- Excel file upload, column mapping, and data import
-- Real-time progress tracking and error handling
+### Option 1: Using the startup script (Recommended)
 
-### Phase 2-10: Complete Ecosystem
-- Report Builder & Analytics Platform
-- Project & Task Management Applications
-- Communication & Collaboration Tools
-- Business & Customer Management
-- E-commerce & Financial Management
-- Content & Digital Asset Management
-- HR & People Management
-- Operations & Industry-Specific Tools
-- Mobile & Advanced Integration
-
-## Technology Stack
-
-### Backend
-- **Framework**: FastAPI (Python)
-- **Database**: PostgreSQL (primary), MongoDB, Redis
-- **Message Broker**: Apache Kafka
-- **Search**: Elasticsearch
-- **File Storage**: MinIO
-- **Monitoring**: Prometheus, Grafana, Jaeger
-
-### Frontend
-- **Framework**: React 18 with TypeScript
-- **UI Library**: Ant Design
-- **Styling**: Tailwind CSS
-- **State Management**: Zustand
-- **Build Tool**: Vite
-
-### Infrastructure
-- **Containerization**: Docker
-- **Orchestration**: Kubernetes
-- **CI/CD**: GitHub Actions
-- **Cloud**: AWS/GCP/Azure
-
-## Project Structure
-
-```
-dynamic-reporting-system/
-├── services/                 # Backend microservices
-│   ├── etl-service/         # Phase 1: ETL Data Import
-│   ├── report-service/      # Phase 2: Report Builder
-│   ├── user-service/        # Core: User Management
-│   ├── notification-service/ # Core: Notifications
-│   └── ...                  # Other services
-├── apps/                    # Frontend applications
-│   ├── web-app/            # Main web application
-│   ├── admin-app/          # Admin dashboard
-│   └── mobile-app/         # React Native mobile app
-├── packages/               # Shared packages
-│   ├── shared-types/       # TypeScript type definitions
-│   ├── ui-components/      # Reusable UI components
-│   ├── utils/             # Shared utilities
-│   └── constants/         # Shared constants
-├── infrastructure/         # Infrastructure as code
-│   ├── docker/            # Docker configurations
-│   ├── kubernetes/        # K8s manifests
-│   └── terraform/         # Cloud infrastructure
-├── docs/                  # Documentation
-│   ├── learning/          # Learning documentation
-│   ├── ai-context/        # AI-ready documentation
-│   └── api/              # API documentation
-└── tools/                 # Development tools
-    ├── scripts/           # Build and deployment scripts
-    └── configs/           # Configuration files
-```
-
-## Getting Started
-
-### Prerequisites
-- Node.js 18+
-- Python 3.11+
-- Docker & Docker Compose
-- PostgreSQL 15+
-- Redis 7+
-
-### Development Setup
-
-1. Clone the repository
+**Windows:**
 ```bash
-git clone <repository-url>
-cd dynamic-reporting-system
+start.bat
 ```
 
-2. Install dependencies
+**Linux/Mac:**
 ```bash
-# Install root dependencies
+./start.sh
+```
+
+### Option 2: Manual Docker Compose
+
+```bash
+# Start all services
+docker-compose up --build -d
+
+# Check logs
+docker-compose logs -f
+
+# Stop services
+docker-compose down
+```
+
+## 🌐 Access Points
+
+Once running, you can access:
+
+- **Web Application**: http://localhost:3000
+- **API Documentation**: http://localhost:8001/docs
+- **MinIO Console**: http://localhost:9001 (admin/minioadmin)
+
+## 📱 How to Use
+
+### 1. Upload Files
+- Navigate to http://localhost:3000
+- Drag and drop an Excel file (.xlsx, .xls) or click to browse
+- Files up to 100MB are supported
+- View file preview and metadata
+
+### 2. Map Columns
+- After upload, proceed to column mapping
+- Drag source columns to target fields
+- Use auto-mapping for intelligent suggestions
+- Configure data types and validation rules
+
+### 3. Monitor Progress
+- Start the import process
+- Watch real-time progress updates
+- View errors and warnings as they occur
+- Get completion notifications
+
+### 4. Review Results
+- Access the monitoring dashboard
+- View import history and statistics
+- Export reports and error logs
+- Manage active sessions
+
+## 🏗️ Architecture
+
+```
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+│   Web App       │    │   ETL Service   │    │   PostgreSQL    │
+│   (React)       │◄──►│   (FastAPI)     │◄──►│   Database      │
+│   Port: 3000    │    │   Port: 8001    │    │   Port: 5432    │
+└─────────────────┘    └─────────────────┘    └─────────────────┘
+         │                       │                       │
+         │              ┌─────────────────┐    ┌─────────────────┐
+         │              │     Redis       │    │     MinIO       │
+         └──────────────►│   (Cache)       │    │ (File Storage)  │
+                        │   Port: 6379    │    │   Port: 9000    │
+                        └─────────────────┘    └─────────────────┘
+```
+
+## 🔧 Development
+
+### Backend (ETL Service)
+```bash
+cd services/etl-service
+pip install -r requirements.txt
+python -m uvicorn src.main:app --reload --port 8001
+```
+
+### Frontend (Web App)
+```bash
+cd apps/web-app
 npm install
-
-# Install service dependencies
-npm run install:all
-```
-
-3. Start development environment
-```bash
-# Start all services with Docker Compose
-docker-compose up -d
-
-# Start development servers
 npm run dev
 ```
 
-4. Access the applications
-- Web App: http://localhost:3000
-- API Gateway: http://localhost:8000
-- Admin Dashboard: http://localhost:3001
+## 📊 Testing Features
 
-## Documentation
+### 1. File Upload Testing
+- Try uploading different Excel file formats (.xlsx, .xls)
+- Test file size limits (try files > 100MB)
+- Test invalid file formats (.csv, .txt)
+- Test drag-and-drop vs. click-to-browse
 
-- [Learning Documentation](./docs/learning/README.md) - Comprehensive guides for understanding the codebase
-- [AI Context Documentation](./docs/ai-context/README.md) - Structured metadata for AI-assisted development
-- [API Documentation](./docs/api/README.md) - Complete API reference
+### 2. Column Mapping Testing
+- Upload a file with various column types
+- Test auto-mapping suggestions
+- Try manual drag-and-drop mapping
+- Test data type validation
 
-## Contributing
+### 3. Progress Tracking Testing
+- Start an import and watch real-time updates
+- Test on mobile devices for responsive design
+- Check WebSocket connection status
+- View error logs and warnings
 
-Please read our [Contributing Guide](./CONTRIBUTING.md) for details on our code of conduct and development process.
+### 4. Dashboard Testing
+- View import history
+- Filter sessions by status
+- Test export functionality
+- Check responsive design on different screen sizes
 
-## License
+## 🐛 Troubleshooting
 
-This project is licensed under the MIT License - see the [LICENSE](./LICENSE) file for details.
+### Services won't start
+```bash
+# Check Docker is running
+docker info
+
+# Check port availability
+netstat -an | findstr "3000 8001 5432 6379 9000"
+
+# Restart services
+docker-compose down
+docker-compose up --build -d
+```
+
+### Web app shows connection errors
+```bash
+# Check ETL service health
+curl http://localhost:8001/health
+
+# Check logs
+docker-compose logs etl-service
+```
+
+### File upload fails
+```bash
+# Check MinIO is running
+curl http://localhost:9000/minio/health/live
+
+# Check MinIO logs
+docker-compose logs minio
+```
+
+## 📝 API Endpoints
+
+### File Upload
+- `POST /api/v1/upload/file` - Upload Excel file
+- `GET /api/v1/upload/files` - List uploaded files
+- `DELETE /api/v1/upload/file/{file_id}` - Delete file
+
+### Sessions
+- `POST /api/v1/sessions` - Create import session
+- `GET /api/v1/sessions/{session_id}` - Get session details
+- `PUT /api/v1/sessions/{session_id}` - Update session
+
+### WebSocket
+- `WS /api/v1/websocket/ws` - Real-time updates
+- `WS /api/v1/websocket/ws/session/{session_id}` - Session-specific updates
+
+## 🔒 Security Notes
+
+- Change default passwords in production
+- Use HTTPS in production
+- Configure proper CORS settings
+- Set up authentication for production use
+
+## 📄 License
+
+This project is part of the Dynamic Reporting System and is intended for demonstration purposes.
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Test thoroughly
+5. Submit a pull request
+
+## 📞 Support
+
+For issues and questions:
+1. Check the troubleshooting section
+2. Review Docker logs: `docker-compose logs -f`
+3. Check service health endpoints
+4. Verify port availability

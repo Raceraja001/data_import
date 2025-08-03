@@ -1,0 +1,32 @@
+{
+  "name": "@drs/user-service",
+  "version": "1.0.0",
+  "description": "User Management Service for Dynamic Reporting System",
+  "private": true,
+  "scripts": {
+    "dev": "python -m uvicorn src.main:app --reload --host 0.0.0.0 --port 8002",
+    "start": "python -m uvicorn src.main:app --host 0.0.0.0 --port 8002",
+    "test": "python -m pytest tests/ -v --cov=src --cov-report=html --cov-report=term",
+    "test:unit": "python -m pytest tests/unit/ -v",
+    "test:integration": "python -m pytest tests/integration/ -v",
+    "lint": "python -m flake8 src tests && python -m mypy src",
+    "lint:fix": "python -m black src tests && python -m isort src tests",
+    "format": "python -m black src tests && python -m isort src tests",
+    "clean": "rm -rf __pycache__ .pytest_cache .coverage htmlcov dist build *.egg-info",
+    "install": "pip install -r requirements.txt",
+    "install:dev": "pip install -r requirements-dev.txt",
+    "migrate": "python -m alembic upgrade head",
+    "migrate:create": "python -m alembic revision --autogenerate -m",
+    "docker:build": "docker build -t drs-user-service .",
+    "docker:run": "docker run -p 8002:8002 drs-user-service"
+  },
+  "keywords": [
+    "user-management",
+    "authentication",
+    "authorization",
+    "fastapi",
+    "microservice"
+  ],
+  "author": "Dynamic Reporting System Team",
+  "license": "MIT"
+}

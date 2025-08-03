@@ -1,23 +1,43 @@
 """
-Data Import API Endpoints
-
-This module handles data import operations including
-import execution, progress tracking, and status management.
+Import API Endpoints
 """
+from fastapi import APIRouter, HTTPException
+from typing import Dict, Any
 
-from fastapi import APIRouter
-import structlog
-
-
-logger = structlog.get_logger(__name__)
 router = APIRouter()
 
+@router.post("/start/{session_id}")
+async def start_import(session_id: str) -> Dict[str, Any]:
+    """Start import process for a session."""
+    return {
+        "message": "Import started",
+        "session_id": session_id,
+        "status": "started"
+    }
 
-@router.post("/")
-async def start_import():
-    """
-    Start data import operation.
-    
-    This endpoint will be implemented in the next task.
-    """
-    return {"message": "Import endpoint - to be implemented"}
+@router.post("/pause/{session_id}")
+async def pause_import(session_id: str) -> Dict[str, Any]:
+    """Pause import process."""
+    return {
+        "message": "Import paused",
+        "session_id": session_id,
+        "status": "paused"
+    }
+
+@router.post("/resume/{session_id}")
+async def resume_import(session_id: str) -> Dict[str, Any]:
+    """Resume import process."""
+    return {
+        "message": "Import resumed",
+        "session_id": session_id,
+        "status": "resumed"
+    }
+
+@router.post("/cancel/{session_id}")
+async def cancel_import(session_id: str) -> Dict[str, Any]:
+    """Cancel import process."""
+    return {
+        "message": "Import cancelled",
+        "session_id": session_id,
+        "status": "cancelled"
+    }

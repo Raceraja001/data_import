@@ -1,6 +1,7 @@
 # FastAPI and ASGI server
 fastapi==0.104.1
 uvicorn[standard]==0.24.0
+websockets==12.0
 pydantic==2.5.0
 pydantic-settings==2.1.0
 
@@ -12,12 +13,15 @@ psycopg2-binary==2.9.9
 
 # Redis
 redis==5.0.1
-aioredis==2.0.1
+redis[hiredis]==5.0.1
 
 # File processing
 pandas==2.1.4
 openpyxl==3.1.2
 xlrd==2.0.1
+
+# File storage
+minio==7.2.0
 
 # Message broker
 aiokafka==0.9.0
@@ -44,3 +48,6 @@ tenacity==8.2.3
 # Validation
 email-validator==2.1.0
 phonenumbers==8.13.26
+
+# Date parsing
+python-dateutil==2.8.2
